@@ -1,0 +1,7 @@
+spring.application.name=Bustime
+
+spring.datasource.url=jdbc:mysql://localhost:3306/bustime
+spring.datasource.username=root 
+spring.datasource.password=TU_CLAVE
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true

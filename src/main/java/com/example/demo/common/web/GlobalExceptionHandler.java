@@ -12,6 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
@@ -118,9 +119,24 @@ public class GlobalExceptionHandler {
 				"La operacion viola una restriccion de integridad de datos", request, List.of());
 	}
 
-	/** Cualquier otro error no controlado -> 500 sin detalles internos. */
+	/**
+	 * Cualquier otro error no controlado -> 500 sin detalles internos.
+	 * Las excepciones de Spring que implementan {@link ErrorResponse}
+	 * (p. ej. 415 Unsupported Media Type, 406) conservan su codigo de estado;
+	 * los manejadores especificos de arriba tienen prioridad.
+	 */
 	@ExceptionHandler(Exception.class)
 	public ResponseEntity<ApiError> handleUnexpected(Exception ex, HttpServletRequest request) {
+		if (ex instanceof ErrorResponse er) {
+			HttpStatus status = HttpStatus.resolve(er.getStatusCode().value());
+			if (status == null) {
+				status = HttpStatus.INTERNAL_SERVER_ERROR;
+			}
+			String message = er.getBody() != null && er.getBody().getDetail() != null
+					? er.getBody().getDetail()
+					: status.getReasonPhrase();
+			return build(status, status.getReasonPhrase(), message, request, List.of());
+		}
 		log.error("Error no controlado en {}", request.getRequestURI(), ex);
 		return build(HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error",
 				"Ocurrio un error interno. Consulte los registros del servidor.", request, List.of());

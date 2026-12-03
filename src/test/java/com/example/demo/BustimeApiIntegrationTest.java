@@ -180,6 +180,13 @@ class BustimeApiIntegrationTest {
 	}
 
 	@Test
+	void contenidoNoSoportadoRetorna415() throws Exception {
+		mockMvc.perform(post("/api/buses").contentType(MediaType.TEXT_PLAIN).content("hola"))
+				.andExpect(status().isUnsupportedMediaType())
+				.andExpect(jsonPath("$.status").value(415));
+	}
+
+	@Test
 	void metodoNoSoportadoRetorna405() throws Exception {
 		mockMvc.perform(put("/api/buses").contentType(MediaType.APPLICATION_JSON).content("{}"))
 				.andExpect(status().isMethodNotAllowed());

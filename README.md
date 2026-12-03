@@ -199,6 +199,7 @@ Todos los endpoints consumen/producen `application/json`.
 | `400 Bad Request` | Validación, JSON malformado, parámetro/id no válido, regla de negocio, `idRuta` inexistente |
 | `404 Not Found` | Recurso inexistente o ruta no mapeada |
 | `405 Method Not Allowed` | Método HTTP no soportado |
+| `415 Unsupported Media Type` | `Content-Type` no soportado |
 | `409 Conflict` | Conflicto de integridad (p. ej. borrar una ruta con paraderos, violación de unicidad `placa`) |
 | `500 Internal Server Error` | Error no controlado (sin exponer detalles internos) |
 
@@ -339,7 +340,7 @@ Respuesta novedad: `{ "id", "titulo", "descripcion", "numeroRuta", "fecha", "est
   extremo a extremo HTTP→Controller→Service→Repository→BD, CRUD de los 4 recursos, `404/400/405/409`.
 - **Contexto** (`BustimeApplicationTests`): arranque de Spring.
 
-Resultado actual: **42 tests, 0 fallos** (`mvn clean test`).
+Resultado actual: **43 tests, 0 fallos** (`mvn clean test`).
 
 ---
 
@@ -358,4 +359,4 @@ Se preservan rutas, métodos, nombres de campos y códigos de la API original:
   - `Paradero.latitud/longitud` son `BigDecimal`; la relación `idRuta` es FK real a `ruta`.
   - Creación (`POST`) devuelve cabecera `Location`.
   - `Paradero.idRuta` debe referenciar una ruta existente (`400` si no).
-  - Nuevos códigos `405`/`409` correctos; `4xx`/`5xx` con cuerpo `ApiError`.
+  - Nuevos códigos `405`/`409`/`415` correctos; `4xx`/`5xx` con cuerpo `ApiError`.

@@ -1,73 +1,117 @@
+package com.example.demo.rutas.model;
 
-package com.bustime.rutas.model;
+import java.util.ArrayList;
+import java.util.List;
 
+import com.example.demo.paraderos.model.Paradero;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+
+/**
+ * Ruta de transporte.
+ */
+@Entity
+@Table(name = "ruta")
 public class Ruta {
 
-    private Long id;
-    private String numeroRuta;
-    private String empresa;
-    private String origen;
-    private String destino;
-    private String estado;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
 
-    public Ruta() {
-    }
+	@Column(name = "numero_ruta", nullable = false, length = 20)
+	private String numeroRuta;
 
-    public Ruta(Long id, String numeroRuta, String empresa,
-                String origen, String destino, String estado) {
-        this.id = id;
-        this.numeroRuta = numeroRuta;
-        this.empresa = empresa;
-        this.origen = origen;
-        this.destino = destino;
-        this.estado = estado;
-    }
+	@Column(nullable = false, length = 100)
+	private String empresa;
 
-    public Long getId() {
-        return id;
-    }
+	@Column(nullable = false, length = 150)
+	private String origen;
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+	@Column(nullable = false, length = 150)
+	private String destino;
 
-    public String getNumeroRuta() {
-        return numeroRuta;
-    }
+	@Column(nullable = false, length = 20)
+	private String estado;
 
-    public void setNumeroRuta(String numeroRuta) {
-        this.numeroRuta = numeroRuta;
-    }
+	@OneToMany(mappedBy = "ruta", fetch = FetchType.LAZY)
+	@JsonIgnore
+	private List<Paradero> paraderos = new ArrayList<>();
 
-    public String getEmpresa() {
-        return empresa;
-    }
+	public Ruta() {
+	}
 
-    public void setEmpresa(String empresa) {
-        this.empresa = empresa;
-    }
+	public Ruta(Long id, String numeroRuta, String empresa,
+			String origen, String destino, String estado) {
+		this.id = id;
+		this.numeroRuta = numeroRuta;
+		this.empresa = empresa;
+		this.origen = origen;
+		this.destino = destino;
+		this.estado = estado;
+	}
 
-    public String getOrigen() {
-        return origen;
-    }
+	public Long getId() {
+		return id;
+	}
 
-    public void setOrigen(String origen) {
-        this.origen = origen;
-    }
+	public void setId(Long id) {
+		this.id = id;
+	}
 
-    public String getDestino() {
-        return destino;
-    }
+	public String getNumeroRuta() {
+		return numeroRuta;
+	}
 
-    public void setDestino(String destino) {
-        this.destino = destino;
-    }
+	public void setNumeroRuta(String numeroRuta) {
+		this.numeroRuta = numeroRuta;
+	}
 
-    public String getEstado() {
-        return estado;
-    }
+	public String getEmpresa() {
+		return empresa;
+	}
 
-    public void setEstado(String estado) {
-        this.estado = estado;
-    }
+	public void setEmpresa(String empresa) {
+		this.empresa = empresa;
+	}
+
+	public String getOrigen() {
+		return origen;
+	}
+
+	public void setOrigen(String origen) {
+		this.origen = origen;
+	}
+
+	public String getDestino() {
+		return destino;
+	}
+
+	public void setDestino(String destino) {
+		this.destino = destino;
+	}
+
+	public String getEstado() {
+		return estado;
+	}
+
+	public void setEstado(String estado) {
+		this.estado = estado;
+	}
+
+	@JsonIgnore
+	public List<Paradero> getParaderos() {
+		return paraderos;
+	}
+
+	public void setParaderos(List<Paradero> paraderos) {
+		this.paraderos = paraderos;
+	}
 }

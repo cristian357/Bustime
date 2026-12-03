@@ -1,193 +1,85 @@
-
 package com.example.demo.novedades.controller;
 
-import com.example.demo.novedades.model.Novedad;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.ArrayList;
+import java.net.URI;
 import java.util.List;
 
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import com.example.demo.common.exception.ResourceNotFoundException;
+import com.example.demo.novedades.dto.NovedadPatchRequest;
+import com.example.demo.novedades.dto.NovedadRequest;
+import com.example.demo.novedades.model.Novedad;
+import com.example.demo.novedades.service.NovedadService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+
+/**
+ * Endpoints REST de gestion de novedades. Capa fina: delega en {@link NovedadService}.
+ */
 @RestController
 @RequestMapping("/api/novedades")
+@Tag(name = "Novedades", description = "Gestion de novedades de rutas")
 public class NovedadController {
 
-    private final List<Novedad> novedades = new ArrayList<>();
-    private Long contadorId = 1L;
+	private final NovedadService service;
 
-    // GET: Listar novedades y filtrar por estado
-    @GetMapping
-    public ResponseEntity<List<Novedad>> listar(
-            @RequestParam(required = false) String estado) {
+	public NovedadController(NovedadService service) {
+		this.service = service;
+	}
 
-        if (estado == null) {
-            return ResponseEntity.ok(novedades);
-        }
+	@Operation(summary = "Listar novedades", description = "Opcionalmente filtra por estado")
+	@GetMapping
+	public ResponseEntity<List<Novedad>> listar(@RequestParam(required = false) String estado) {
+		return ResponseEntity.ok(service.listar(estado));
+	}
 
-        List<Novedad> resultado = new ArrayList<>();
+	@Operation(summary = "Consultar novedad por ID")
+	@GetMapping("/{id}")
+	public ResponseEntity<Novedad> consultar(@PathVariable Long id) {
+		Novedad novedad = service.buscarPorId(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Novedad no encontrada"));
+		return ResponseEntity.ok(novedad);
+	}
 
-        for (Novedad novedad : novedades) {
-            if (novedad.getEstado().equalsIgnoreCase(estado)) {
-                resultado.add(novedad);
-            }
-        }
+	@Operation(summary = "Registrar novedad")
+	@PostMapping
+	public ResponseEntity<Novedad> crear(@Valid @RequestBody NovedadRequest request) {
+		Novedad creada = service.crear(request);
+		URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+				.path("/{id}").buildAndExpand(creada.getId()).toUri();
+		return ResponseEntity.created(location).body(creada);
+	}
 
-        return ResponseEntity.ok(resultado);
-    }
+	@Operation(summary = "Actualizar novedad completamente")
+	@PutMapping("/{id}")
+	public ResponseEntity<Novedad> actualizar(@PathVariable Long id, @Valid @RequestBody NovedadRequest request) {
+		return ResponseEntity.ok(service.actualizar(id, request));
+	}
 
-    // GET: Consultar novedad por ID
-    @GetMapping("/{id}")
-    public ResponseEntity<?> consultar(@PathVariable Long id) {
+	@Operation(summary = "Actualizar novedad parcialmente")
+	@PatchMapping("/{id}")
+	public ResponseEntity<Novedad> actualizarParcial(@PathVariable Long id,
+			@Valid @RequestBody NovedadPatchRequest request) {
+		return ResponseEntity.ok(service.actualizarParcial(id, request));
+	}
 
-        if (id <= 0) {
-            return ResponseEntity.badRequest()
-                    .body("El ID no es valido");
-        }
-
-        Novedad novedad = buscarPorId(id);
-
-        if (novedad == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Novedad no encontrada");
-        }
-
-        return ResponseEntity.ok(novedad);
-    }
-
-    // POST: Registrar una novedad
-    @PostMapping
-    public ResponseEntity<?> crear(@RequestBody Novedad novedad) {
-
-        if (!datosValidos(novedad)) {
-            return ResponseEntity.badRequest()
-                    .body("Datos incompletos o estado incorrecto");
-        }
-
-        novedad.setId(contadorId++);
-        novedades.add(novedad);
-
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(novedad);
-    }
-
-    // PUT: Actualizar completamente una novedad
-    @PutMapping("/{id}")
-    public ResponseEntity<?> actualizar(
-            @PathVariable Long id,
-            @RequestBody Novedad datos) {
-
-        if (id <= 0 || !datosValidos(datos)) {
-            return ResponseEntity.badRequest()
-                    .body("Datos incorrectos");
-        }
-
-        Novedad novedad = buscarPorId(id);
-
-        if (novedad == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Novedad no encontrada");
-        }
-
-        novedad.setTitulo(datos.getTitulo());
-        novedad.setDescripcion(datos.getDescripcion());
-        novedad.setNumeroRuta(datos.getNumeroRuta());
-        novedad.setFecha(datos.getFecha());
-        novedad.setEstado(datos.getEstado());
-
-        return ResponseEntity.ok(novedad);
-    }
-
-    // PATCH: Actualizar parcialmente una novedad
-    @PatchMapping("/{id}")
-    public ResponseEntity<?> actualizarParcial(
-            @PathVariable Long id,
-            @RequestBody Novedad datos) {
-
-        if (id <= 0) {
-            return ResponseEntity.badRequest()
-                    .body("El ID no es valido");
-        }
-
-        Novedad novedad = buscarPorId(id);
-
-        if (novedad == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Novedad no encontrada");
-        }
-
-        Novedad actualizada = new Novedad(
-                id,
-                datos.getTitulo() != null
-                        ? datos.getTitulo() : novedad.getTitulo(),
-                datos.getDescripcion() != null
-                        ? datos.getDescripcion() : novedad.getDescripcion(),
-                datos.getNumeroRuta() != null
-                        ? datos.getNumeroRuta() : novedad.getNumeroRuta(),
-                datos.getFecha() != null
-                        ? datos.getFecha() : novedad.getFecha(),
-                datos.getEstado() != null
-                        ? datos.getEstado() : novedad.getEstado()
-        );
-
-        if (!datosValidos(actualizada)) {
-            return ResponseEntity.badRequest()
-                    .body("Datos incorrectos");
-        }
-
-        int posicion = novedades.indexOf(novedad);
-        novedades.set(posicion, actualizada);
-
-        return ResponseEntity.ok(actualizada);
-    }
-
-    // DELETE: Eliminar una novedad
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> eliminar(@PathVariable Long id) {
-
-        if (id <= 0) {
-            return ResponseEntity.badRequest()
-                    .body("El ID no es valido");
-        }
-
-        Novedad novedad = buscarPorId(id);
-
-        if (novedad == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Novedad no encontrada");
-        }
-
-        novedades.remove(novedad);
-
-        return ResponseEntity.noContent().build();
-    }
-
-    // Metodo auxiliar para buscar por ID
-    private Novedad buscarPorId(Long id) {
-
-        for (Novedad novedad : novedades) {
-            if (novedad.getId().equals(id)) {
-                return novedad;
-            }
-        }
-
-        return null;
-    }
-
-    // Metodo auxiliar para validar los datos
-    private boolean datosValidos(Novedad novedad) {
-
-        return novedad != null
-                && novedad.getTitulo() != null
-                && !novedad.getTitulo().isBlank()
-                && novedad.getDescripcion() != null
-                && !novedad.getDescripcion().isBlank()
-                && novedad.getNumeroRuta() != null
-                && !novedad.getNumeroRuta().isBlank()
-                && novedad.getFecha() != null
-                && !novedad.getFecha().isBlank()
-                && novedad.getEstado() != null
-                && (novedad.getEstado().equalsIgnoreCase("Activa")
-                || novedad.getEstado().equalsIgnoreCase("Finalizada"));
-    }
+	@Operation(summary = "Eliminar novedad")
+	@DeleteMapping("/{id}")
+	public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+		service.eliminar(id);
+		return ResponseEntity.noContent().build();
+	}
 }

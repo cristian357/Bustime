@@ -1,72 +1,98 @@
 package com.example.demo.novedades.model;
 
+import java.time.LocalDate;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+/**
+ * Novedad relacionada con una ruta.
+ */
+@Entity
+@Table(name = "novedad")
 public class Novedad {
 
-    private Long id;
-    private String titulo;
-    private String descripcion;
-    private String numeroRuta;
-    private String fecha;
-    private String estado;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
 
-    public Novedad() {
-    }
+	@Column(nullable = false, length = 150)
+	private String titulo;
 
-    public Novedad(Long id, String titulo, String descripcion,
-                   String numeroRuta, String fecha, String estado) {
-        this.id = id;
-        this.titulo = titulo;
-        this.descripcion = descripcion;
-        this.numeroRuta = numeroRuta;
-        this.fecha = fecha;
-        this.estado = estado;
-    }
+	@Column(nullable = false, length = 1000)
+	private String descripcion;
 
-    public Long getId() {
-        return id;
-    }
+	@Column(name = "numero_ruta", nullable = false, length = 20)
+	private String numeroRuta;
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+	@Column(nullable = false)
+	private LocalDate fecha;
 
-    public String getTitulo() {
-        return titulo;
-    }
+	@Column(nullable = false, length = 20)
+	private String estado;
 
-    public void setTitulo(String titulo) {
-        this.titulo = titulo;
-    }
+	public Novedad() {
+	}
 
-    public String getDescripcion() {
-        return descripcion;
-    }
+	public Novedad(Long id, String titulo, String descripcion,
+			String numeroRuta, LocalDate fecha, String estado) {
+		this.id = id;
+		this.titulo = titulo;
+		this.descripcion = descripcion;
+		this.numeroRuta = numeroRuta;
+		this.fecha = fecha;
+		this.estado = estado;
+	}
 
-    public void setDescripcion(String descripcion) {
-        this.descripcion = descripcion;
-    }
+	public Long getId() {
+		return id;
+	}
 
-    public String getNumeroRuta() {
-        return numeroRuta;
-    }
+	public void setId(Long id) {
+		this.id = id;
+	}
 
-    public void setNumeroRuta(String numeroRuta) {
-        this.numeroRuta = numeroRuta;
-    }
+	public String getTitulo() {
+		return titulo;
+	}
 
-    public String getFecha() {
-        return fecha;
-    }
+	public void setTitulo(String titulo) {
+		this.titulo = titulo;
+	}
 
-    public void setFecha(String fecha) {
-        this.fecha = fecha;
-    }
+	public String getDescripcion() {
+		return descripcion;
+	}
 
-    public String getEstado() {
-        return estado;
-    }
+	public void setDescripcion(String descripcion) {
+		this.descripcion = descripcion;
+	}
 
-    public void setEstado(String estado) {
-        this.estado = estado;
-    }
+	public String getNumeroRuta() {
+		return numeroRuta;
+	}
+
+	public void setNumeroRuta(String numeroRuta) {
+		this.numeroRuta = numeroRuta;
+	}
+
+	public LocalDate getFecha() {
+		return fecha;
+	}
+
+	public void setFecha(LocalDate fecha) {
+		this.fecha = fecha;
+	}
+
+	public String getEstado() {
+		return estado;
+	}
+
+	public void setEstado(String estado) {
+		this.estado = estado;
+	}
 }

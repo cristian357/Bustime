@@ -1,89 +1,116 @@
 package com.example.demo.paraderos.service;
 
-import com.example.demo.paraderos.model.Paradero;
-import com.example.demo.paraderos.Repository.ParaderoRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.example.demo.common.exception.BadRequestException;
+import com.example.demo.common.exception.ResourceNotFoundException;
+import com.example.demo.paraderos.dto.ParaderoPatchRequest;
+import com.example.demo.paraderos.dto.ParaderoRequest;
+import com.example.demo.paraderos.model.Paradero;
+import com.example.demo.paraderos.repository.ParaderoRepository;
+import com.example.demo.rutas.model.Ruta;
+import com.example.demo.rutas.repository.RutaRepository;
+
+/**
+ * Logica de negocio de paraderos.
+ */
 @Service
+@Transactional(readOnly = true)
 public class ParaderoService {
 
 	private final ParaderoRepository repository;
-	
-	public ParaderoService(ParaderoRepository re) {
-		repository=re;
+	private final RutaRepository rutaRepository;
+
+	public ParaderoService(ParaderoRepository repository, RutaRepository rutaRepository) {
+		this.repository = repository;
+		this.rutaRepository = rutaRepository;
 	}
-	
+
 	public List<Paradero> listar(Long idParadero) {
-		if (idParadero==null) {
+		if (idParadero == null) {
 			return repository.findAll();
-		}else {
-			return repository.findByIdParadero(idParadero);
 		}
+		return repository.findById(idParadero).map(List::of).orElseGet(List::of);
 	}
+
 	public Optional<Paradero> buscarPorId(Long id) {
-        return repository.findById(id);
-    }
+		return repository.findById(id);
+	}
 
-    public Paradero guardar(Paradero p) {
-        p.setIdParadero(null);
-        return repository.save(p);
-    }
+	@Transactional
+	public Paradero crear(ParaderoRequest request) {
+		Paradero paradero = new Paradero();
+		aplicar(paradero, request);
+		return repository.save(paradero);
+	}
 
-    // PUT: reemplaza todos los campos
-    public Optional<Paradero> reemplazar(Long id, Paradero n) {
-        return repository.findById(id).map(e -> {
-            e.setIdRuta(n.getIdRuta());
-            e.setOrden(n.getOrden());
-            e.setNombreParadero(n.getNombreParadero());
-            e.setUbicacion(n.getUbicacion());
-            e.setLatitud(n.getLatitud());
-            e.setLongitud(n.getLongitud());
-            return repository.save(e);
-        });
-    }
+	@Transactional
+	public Optional<Paradero> reemplazar(Long id, ParaderoRequest request) {
+		Optional<Paradero> encontrado = repository.findById(id);
+		if (encontrado.isEmpty()) {
+			return Optional.empty();
+		}
+		Paradero paradero = encontrado.get();
+		aplicar(paradero, request);
+		return Optional.of(repository.save(paradero));
+	}
 
-    // PATCH: solo cambia los campos enviados
-    public Optional<Paradero> actualizarParcial(Long id, Paradero n) {
-        return repository.findById(id).map(e -> {
-            if (n.getIdRuta() != null) e.setIdRuta(n.getIdRuta());
-            if (n.getOrden() != null) e.setOrden(n.getOrden());
-            if (n.getNombreParadero() != null) e.setNombreParadero(n.getNombreParadero());
-            if (n.getUbicacion() != null) e.setUbicacion(n.getUbicacion());
-            if (n.getLatitud() != null) e.setLatitud(n.getLatitud());
-            if (n.getLongitud() != null) e.setLongitud(n.getLongitud());
-            return repository.save(e);
-        });
-    }
+	@Transactional
+	public Optional<Paradero> actualizarParcial(Long id, ParaderoPatchRequest request) {
+		Optional<Paradero> encontrado = repository.findById(id);
+		if (encontrado.isEmpty()) {
+			return Optional.empty();
+		}
+		Paradero paradero = encontrado.get();
 
-    public boolean eliminar(Long id) {
-        if (!repository.existsById(id)) return false;
-        repository.deleteById(id);
-        return true;
-    }
+		if (request.idRuta() != null) {
+			paradero.setRuta(obtenerRuta(request.idRuta()));
+		}
+		if (request.orden() != null) {
+			paradero.setOrden(request.orden());
+		}
+		if (request.nombreParadero() != null) {
+			paradero.setNombreParadero(request.nombreParadero().trim());
+		}
+		if (request.ubicacion() != null) {
+			paradero.setUbicacion(request.ubicacion().trim());
+		}
+		if (request.latitud() != null) {
+			paradero.setLatitud(request.latitud());
+		}
+		if (request.longitud() != null) {
+			paradero.setLongitud(request.longitud());
+		}
 
-    // Devuelve el mensaje de error o null si es válido.
-    // completo=true (POST/PUT) exige los campos obligatorios; false (PATCH) valida solo los enviados.
-    public String validar(Paradero p, boolean completo) {
-        if (completo) {
-            if (p.getIdRuta() == null) return "idRuta es obligatorio";
-            if (p.getOrden() == null) return "orden es obligatorio";
-            if (p.getNombreParadero() == null || p.getNombreParadero().isBlank())
-                return "nombreParadero es obligatorio";
-            if (p.getUbicacion() == null || p.getUbicacion().isBlank())
-                return "ubicacion es obligatoria";
-        }
-        if (p.getNombreParadero() != null && p.getNombreParadero().length() > 100)
-            return "nombreParadero no puede superar 100 caracteres";
-        if (p.getUbicacion() != null && p.getUbicacion().length() > 150)
-            return "ubicacion no puede superar 150 caracteres";
-        if (p.getLatitud() != null && (p.getLatitud() < -90 || p.getLatitud() > 90))
-            return "latitud debe estar entre -90 y 90";
-        if (p.getLongitud() != null && (p.getLongitud() < -180 || p.getLongitud() > 180))
-            return "longitud debe estar entre -180 y 180";
-        return null;
-    }
+		return Optional.of(repository.save(paradero));
+	}
+
+	@Transactional
+	public boolean eliminar(Long id) {
+		if (!repository.existsById(id)) {
+			return false;
+		}
+		repository.deleteById(id);
+		return true;
+	}
+
+	private void aplicar(Paradero paradero, ParaderoRequest request) {
+		paradero.setRuta(obtenerRuta(request.idRuta()));
+		paradero.setOrden(request.orden());
+		paradero.setNombreParadero(request.nombreParadero().trim());
+		paradero.setUbicacion(request.ubicacion().trim());
+		paradero.setLatitud(request.latitud());
+		paradero.setLongitud(request.longitud());
+	}
+
+	/** Verifica que la ruta referenciada exista (integridad referencial). */
+	private Ruta obtenerRuta(Long idRuta) {
+		return rutaRepository.findById(idRuta)
+				.orElseThrow(() -> new BadRequestException("idRuta no corresponde a una ruta existente"));
+	}
+
 }

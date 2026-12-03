@@ -1,39 +1,58 @@
 package com.example.demo.paraderos.model;
 
+import java.math.BigDecimal;
 
-import jakarta.persistence.*;
+import com.example.demo.rutas.model.Ruta;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+/**
+ * Paradero (parada) asociado a una ruta.
+ */
 @Entity
 @Table(name = "paradero")
 public class Paradero {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_paradero")
-    private Long idParadero;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	@Column(name = "id_paradero")
+	private Long idParadero;
 
-    @Column(name = "id_ruta", nullable = false)
-    private Long idRuta; // esto lo saco de la parte de castro
+	@ManyToOne(optional = false, fetch = FetchType.LAZY)
+	@JoinColumn(name = "id_ruta", nullable = false,
+			foreignKey = @ForeignKey(name = "fk_paradero_ruta"))
+	@JsonIgnore
+	private Ruta ruta;
 
-    @Column(nullable = false)
-    private Integer orden;
+	@Column(nullable = false)
+	private Integer orden;
 
-    @Column(name = "nombre_paradero", nullable = false, length = 100)
-    private String nombreParadero;
+	@Column(name = "nombre_paradero", nullable = false, length = 100)
+	private String nombreParadero;
 
-    @Column(nullable = false, length = 150)
-    private String ubicacion;
+	@Column(nullable = false, length = 150)
+	private String ubicacion;
 
-    @Column(precision = 10, scale = 8)
-    private Double latitud;
+	@Column(precision = 10, scale = 8)
+	private BigDecimal latitud;
 
-    @Column(precision = 11, scale = 8)
-    private Double longitud;
+	@Column(precision = 11, scale = 8)
+	private BigDecimal longitud;
 
-    public Paradero() {}
+	public Paradero() {
+	}
 
-
-    // get y set de idParadero
 	public Long getIdParadero() {
 		return idParadero;
 	}
@@ -41,7 +60,23 @@ public class Paradero {
 	public void setIdParadero(Long idParadero) {
 		this.idParadero = idParadero;
 	}
-	// get y set de orden
+
+	@JsonIgnore
+	public Ruta getRuta() {
+		return ruta;
+	}
+
+	@JsonIgnore
+	public void setRuta(Ruta ruta) {
+		this.ruta = ruta;
+	}
+
+	/** Contrato JSON: id de la ruta asociada. */
+	@JsonProperty("idRuta")
+	public Long getIdRuta() {
+		return ruta == null ? null : ruta.getId();
+	}
+
 	public Integer getOrden() {
 		return orden;
 	}
@@ -49,17 +84,7 @@ public class Paradero {
 	public void setOrden(Integer orden) {
 		this.orden = orden;
 	}
-	// get y set Id Ruta 
-	// deveria con sultar en la parte de castro para saber si exite el id de ruta y 
-	// si no exite mostra un error
-	public Long getIdRuta() {
-		return idRuta;
-	}
 
-	public void setIdRuta(Long idRuta) {
-		this.idRuta = idRuta;
-	}
-    //get y set Nombre paradero
 	public String getNombreParadero() {
 		return nombreParadero;
 	}
@@ -67,7 +92,7 @@ public class Paradero {
 	public void setNombreParadero(String nombreParadero) {
 		this.nombreParadero = nombreParadero;
 	}
-	//get y set de ubicacion
+
 	public String getUbicacion() {
 		return ubicacion;
 	}
@@ -75,22 +100,20 @@ public class Paradero {
 	public void setUbicacion(String ubicacion) {
 		this.ubicacion = ubicacion;
 	}
-	// get y set de latitud
 
-	public Double getLatitud() {
+	public BigDecimal getLatitud() {
 		return latitud;
 	}
 
-	public void setLatitud(Double latitud) {
+	public void setLatitud(BigDecimal latitud) {
 		this.latitud = latitud;
 	}
-	// get y set  longitu
-	public Double getLongitud() {
+
+	public BigDecimal getLongitud() {
 		return longitud;
 	}
 
-	public void setLongitud(Double longitud) {
+	public void setLongitud(BigDecimal longitud) {
 		this.longitud = longitud;
 	}
-
 }

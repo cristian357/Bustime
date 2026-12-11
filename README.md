@@ -8,6 +8,7 @@ Permite gestionar:
 - **Rutas** (`/api/rutas`)
 - **Paraderos** (`/api/paraderos`)
 - **Novedades** (`/api/novedades`)
+- **Usuarios** (`/api/usuarios`)
 
 Cada recurso expone CRUD completo: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`.
 
@@ -82,6 +83,7 @@ Tablas gestionadas por la aplicación:
 | `ruta` | `Ruta` | `id` (PK, autoincremental) | 1‑a‑N con `paradero` |
 | `paradero` | `Paradero` | `id_paradero` (PK, autoincremental) | `@ManyToOne` `id_ruta` → `ruta.id` (`fk_paradero_ruta`, `NOT NULL`) |
 | `novedad` | `Novedad` | `id` (PK, autoincremental) | — |
+| `usuario` | `Usuario` | `id` (PK, autoincremental) | — |
 
 > **Nota sobre la base de datos existente:** en el proyecto original había una tabla
 > `paraderos` con un esquema distinto al de la entidad `Paradero` (`nombre`, `direccion`,
@@ -156,6 +158,7 @@ com.example.demo
 ├── rutas        (controller/service/repository/model/dto  + RutaPatchRequest)
 ├── novedades    (controller/service/repository/model/dto  + NovedadPatchRequest)
 ├── paraderos    (controller/service/repository/model/dto  + ParaderoPatchRequest)
+├── usuarios     (controller/service/repository/model/dto)
 ├── common
 │   ├── exception/  # ResourceNotFoundException(404), BadRequestException(400), ConflictException(409)
 │   └── web/        # ApiError, GlobalExceptionHandler (@RestControllerAdvice)
@@ -302,6 +305,33 @@ Respuesta paradero: `{ "idParadero", "idRuta", "orden", "nombreParadero", "ubica
 ```
 Respuesta novedad: `{ "id", "titulo", "descripcion", "numeroRuta", "fecha", "estado" }`.
 
+### Usuarios — `/api/usuarios`
+
+| Método | Ruta | Parámetros | Body | Respuesta |
+|---|---|---|---|---|
+| `GET` | `/api/usuarios` | `?rol=`, `?estado=` (opcional, case-insensitive) | — | `200` lista |
+| `GET` | `/api/usuarios/{id}` | `id` | — | `200` / `404` / `400` |
+| `POST` | `/api/usuarios` | — | `UsuarioRequest` | `201` (`Location`) / `400` |
+| `PUT` | `/api/usuarios/{id}` | `id` | `UsuarioRequest` (todo obligatorio) | `200` / `404` / `400` |
+| `PATCH` | `/api/usuarios/{id}` | `id` | `UsuarioPatchRequest` (opcional) | `200` / `404` / `400` |
+| `DELETE` | `/api/usuarios/{id}` | `id` | — | `204` / `404` / `400` |
+
+`UsuarioRequest`:
+```json
+{
+  "nombre": "Ana Gómez",     // obligatorio, ≤100
+  "correo": "ana@correo.com", // obligatorio, formato email, único (case-insensitive), ≤150
+  "contrasena": "123456",     // obligatorio, mínimo 6; nunca se devuelve
+  "rol": "ADMINISTRADOR",     // obligatorio, no vacío (p. ej. ADMINISTRADOR / USUARIO)
+  "estado": "ACTIVO"          // obligatorio; ACTIVO | INACTIVO (case-insensitive; normalizado a MAYÚSCULAS)
+}
+```
+`UsuarioPatchRequest`: todos los campos opcionales; los nulos no modifican; los enviados se validan.
+Respuesta usuario: `{ "id", "nombre", "correo", "rol", "estado" }`. La contraseña es *write-only*:
+se recibe en `POST`/`PUT`/`PATCH` pero **nunca** se serializa en respuestas.
+Estado `ACTIVO` / `INACTIVO`. Correo duplicado → `400`. (No hay autenticación, hashing ni verificación
+de contraseña; es el contrato actual del módulo.)
+
 ---
 
 ## 9. Seguridad
@@ -340,7 +370,7 @@ Respuesta novedad: `{ "id", "titulo", "descripcion", "numeroRuta", "fecha", "est
   extremo a extremo HTTP→Controller→Service→Repository→BD, CRUD de los 4 recursos, `404/400/405/409`.
 - **Contexto** (`BustimeApplicationTests`): arranque de Spring.
 
-Resultado actual: **43 tests, 0 fallos** (`mvn clean test`).
+Resultado actual: **102 tests, 0 fallos** (`mvn clean test`).
 
 ---
 
